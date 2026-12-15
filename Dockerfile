@@ -19,7 +19,8 @@ RUN cd /opt && tar xzf /var/archive/apache-tomcat-7.0.99.tar.gz
 RUN mkdir /var/log/grouper && cd /opt && tar xzf /var/archive/grouper.installer-2.2.2.tar.gz && cp -p /var/archive/grouper.installer.properties /opt/grouper.installer-2.2.2/
 
 RUN java -cp /opt/grouper.installer-2.2.2:/opt/grouper.installer-2.2.2/grouperInstaller.jar edu.internet2.middleware.grouperInstaller.GrouperInstaller \
-    && rm /opt/*.gz /opt/*.tar \
+    && rm -f /opt/*.gz /opt/*.tar \
+    && rm -rf /var/archive \
     && rm -rf /opt/apache-tomcat-6.0.35 /opt/grouper_v2_2_2_*_patch_* \
     && chmod a+rx /opt/grouper.ui-2.2.2/dist/grouper/WEB-INF/bin/gsh.sh
 

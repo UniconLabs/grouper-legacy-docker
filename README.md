@@ -15,6 +15,16 @@ This image uses Amazon Corretto Java 8, similar to official Grouper images. Ther
 In its current form, it doesn't use a build container. It does clean up the unpacked distro files, but there could be other extraneous files included in the image. It also keeps the installed directory names in their default locations; e.g. /opt/grouper.apiBinary-2.2.2 or /opt/grouper.ui-2.2.2. Depending on the customer, this may match more closely with their installation, compared to a cleaner image with the runtime directories renamed and organized.
 
 
+## Version
+
+This branch builds:
+
+- Base version: 2.2.2
+- API patch level: 11 (patches 0-11)
+- UI patch level: 6 (patches 0-6)
+- WS patch level: none (no WS patches exist for 2.2.2)
+- PSP patch level: none (no PSP patches exist for 2.2.2)
+
 ## Building an image
 
 ```
@@ -27,7 +37,7 @@ docker build -t grouper-legacy:2.2.2 .
 
 - grouper.hibernate.properties: Set the hibernate.connection url, username, and password values.
 - morphString.properties: Optional in 2.2.2, and no need to modify
-- sources.xml: Grouper 2.2.2 is still optionally using sources.xml instead of subject properties. The format is not well documented in the Grouper wiki, but there are LDAP and other examples in the Git `subject/conf` directory. Version 2.2.2 was the last version using this subject submodule for builds. Thus, this directory may be deleted at some point. if it's gone, check out Git tag GROUPER_2_2_2 to retrieve it.
+- sources.xml: Grouper 2.2.2 is still optionally using sources.xml instead of subject properties. The format is not well documented in the Grouper wiki, but there are LDAP and other examples in the Git `subject/conf` directory. Version 2.2.2 was the last version using this subject submodule for builds. Thus, this directory may be deleted at some point. If it's gone, check out Git tag GROUPER_2_2_2 to retrieve it.
 
 You can mount all these directly to `/opt/grouper.ui-${VERSION}/dist/grouper/WEB-INF/classes/`.
 
@@ -40,7 +50,7 @@ set environment variable GROUPER_INITDB=y, which will also run the gsh initializ
 
 ### Running the quickstart database
 
-The image includes an embedded HSQL database, already initialized with the Grouper data, and sample data added in. To start it before running another command, run the container with environment option `STARTQS=y`. Since the default grouper.hibernate.properties file is already set up to access this database, nothing more needs to configured. For example, the command below will start the quickstart database, then run the UI/WS.
+The image includes an embedded HSQL database, already initialized with the Grouper data, and sample data added in. To start it before running another command, run the container with environment option `GROUPER_STARTQS=y`. Since the default grouper.hibernate.properties file is already set up to access this database, nothing more needs to be configured. For example, the command below will start the quickstart database, then run the UI/WS.
 
 ```
 docker run --rm -p 9001:9001 -p 8080:8080 -e GROUPER_STARTQS=y grouper-legacy:2.2.2
@@ -48,7 +58,7 @@ docker run --rm -p 9001:9001 -p 8080:8080 -e GROUPER_STARTQS=y grouper-legacy:2.
 
 ### Running UI/WS
 
-This is the default image command, so just start up a a new container (with custom property files mounted). This is configured to run both /grouper and /grouper-ws contexts.
+This is the default image command, so just start up a new container (with custom property files mounted). This is configured to run both /grouper and /grouper-ws contexts.
 
 If using the built-in quickstart database, you may want to open port 9001:9001 if you need database access.
 
@@ -73,9 +83,9 @@ org.eclipse.jdt.internal.compiler.classfmt.ClassFormatException
 
 - In Tomcat 7, URLs to a bare directory no longer redirect to the slash-appended version by default. This causes the chain of redirects ending up in `/grouperUi` to have a CSRF error, since the CSRF properties only allow unprotected access to `/grouperUi/` and not `/grouperUi`. One solution is to add a CSRF override for `/grouperUi`. Another is to modify index.jsp to redirect to `/grouperUi`. This Docker build uses a third option which is to add back the Tomcat default to redirect bare directories to add the slash. This was selected because it's unknown what other pages besides `grouperUi` would break with the change in default behavior.
 
-- The postgres jdbc jar includes with 2.2.2 does not work with recent Postgres versions. If using postgres, mount a current version to /opt/grouper.ui-${VERSION}/dist/grouper/WEB-INF/lib/postgresql.jar.
+- The postgres jdbc jar included with 2.2.2 does not work with recent Postgres versions. If using postgres, mount a current version to /opt/grouper.ui-${VERSION}/dist/grouper/WEB-INF/lib/postgresql.jar.
 
-- Grouper 2.2.2 was meant to run under Java 1.7, and the default installer even aborts when it detects Java 8. Installer property `grouperInstaller.autorun.wrongJavaContinue` was set to true work around this.
+- Grouper 2.2.2 was meant to run under Java 1.7, and the default installer even aborts when it detects Java 8. Installer property `grouperInstaller.autorun.wrongJavaContinue` was set to true to work around this.
 
 
 
