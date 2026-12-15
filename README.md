@@ -4,21 +4,30 @@
 
 This Docker build creates older versions of Grouper, which were released before Grouper was distributed as an OCI image. Why would you want this? The most likely reason would be
 that you are currently on an older Grouper version, and want to set up a simulation of your install to test upgrade paths. These images are also useful for historical references. As time
-and technology moves forward, it will become more difficult to set up these versions without workarounds. For example, version 2.2.x was originally installed with Tomcat 6; however, Tomcat 6 is no
-longer compatible with newer versions of Java 8.
+and technology moves forward, it will become more difficult to set up these versions without workarounds. For example, the 2.2.x installers used Tomcat 6, which is no
+longer compatible with newer versions of Java 8. This 2.3.0 build uses the Tomcat 8.5.12 that the Grouper 2.3.0 installer expects.
 
-The original standalone installer jar would download a number of distribution files for Tomcat, Ant, Grouper artifacts, and patch bundles. To save time in building, these files have all been
-downloaded and mounted in a build container, so the installer can do an offline build.
+The original standalone installer jar would download a number of distribution files for Tomcat, TomEE, Ant, Grouper artifacts, and patch bundles. All 2.3.0 API, UI, and PSPNG patches are installed.
+To save time in building, and in case the original sources become unavailable, these files have all been downloaded and mounted in a build container, so the installer can do an offline build.
 
 This image uses Amazon Corretto Java 8, similar to official Grouper images. There was no compelling reason for that other than to match standard Grouper, and openjdk would have also worked.
 
-In its current form, it doesn't use a build container. It does clean up the unpacked distro files, but there could be other extraneous files included in the image. It also keeps the installed directory names in their default locations; e.g. /opt/grouper.apiBinary-2.2.2 or /opt/grouper.ui-2.2.2. Depending on the customer, this may match more closely with their installation, compared to a cleaner image with the runtime directories renamed and organized.
+In its current form, it doesn't use a build container. It does clean up the unpacked distro files, but there could be other extraneous files included in the image. It also keeps the installed directory names in their default locations; e.g. /opt/grouper.apiBinary-2.3.0 or /opt/grouper.ui-2.3.0. Depending on the customer, this may match more closely with their installation, compared to a cleaner image with the runtime directories renamed and organized.
 
+## Version
+
+This branch builds:
+
+- Base version: 2.3.0
+- API patch level: 110 (patches 0-110)
+- UI patch level: 47 (patches 0-47)
+- WS patch level: 13 (patches 0-13)
+- PSPNG patch level: 24 (patches 0-24)
 
 ## Building an image
 
 ```
-docker build -t grouper-legacy:2.2.2 .
+docker build -t grouper-legacy:2.3.0 .
 ```
 
 ## Starting a container
@@ -26,8 +35,8 @@ docker build -t grouper-legacy:2.2.2 .
 ### Configuring Grouper properties
 
 - grouper.hibernate.properties: Set the hibernate.connection url, username, and password values.
-- morphString.properties: Optional in 2.2.2, and no need to modify
-- sources.xml: Grouper 2.2.2 is still optionally using sources.xml instead of subject properties. The format is not well documented in the Grouper wiki, but there are LDAP and other examples in the Git `subject/conf` directory. Version 2.2.2 was the last version using this subject submodule for builds. Thus, this directory may be deleted at some point. if it's gone, check out Git tag GROUPER_2_2_2 to retrieve it.
+- morphString.properties: Only needed if you keep encrypted passwords in other properties files; no need to modify otherwise
+- sources.xml: Grouper 2.3.0 still reads subject sources from sources.xml (its default location is `classpath:sources.xml`, set by `subject.sources.xml.location` in subject.properties). The format is not well documented in the Grouper wiki, but `sources.example.xml` in the API conf directory has LDAP and other examples.
 
 You can mount all these directly to `/opt/grouper.ui-${VERSION}/dist/grouper/WEB-INF/classes/`.
 
@@ -40,10 +49,10 @@ set environment variable GROUPER_INITDB=y, which will also run the gsh initializ
 
 ### Running the quickstart database
 
-The image includes an embedded HSQL database, already initialized with the Grouper data, and sample data added in. To start it before running another command, run the container with environment option `STARTQS=y`. Since the default grouper.hibernate.properties file is already set up to access this database, nothing more needs to configured. For example, the command below will start the quickstart database, then run the UI/WS.
+The image includes an embedded HSQL database, already initialized with the Grouper data, and sample data added in. To start it before running another command, run the container with environment option `GROUPER_STARTQS=y`. Since the default grouper.hibernate.properties file is already set up to access this database, nothing more needs to configured. For example, the command below will start the quickstart database, then run the UI/WS.
 
 ```
-docker run --rm -p 9001:9001 -p 8080:8080 -e GROUPER_STARTQS=y grouper-legacy:2.2.2
+docker run --rm -p 9001:9001 -p 8080:8080 -e GROUPER_STARTQS=y grouper-legacy:2.3.0
 ```
 
 ### Running UI/WS
@@ -54,28 +63,16 @@ If using the built-in quickstart database, you may want to open port 9001:9001 i
 
 If you want to remote debug, add environment `CATALINA_OPTS=-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=5005`, and port mapping `-p 8000:5005`.
 
-The default access to the UI and WS is using Basic Authentication, with login GrouperSystem/GrouperSystem. This is set in build file `files/patch/tomcat/tomcat-users.xml.patch`.
+The default access to the UI and WS is using Basic Authentication, with login GrouperSystem/GrouperSystem. This is set by the Grouper installer in Tomcat's `conf/tomcat-users.xml` (installer properties `grouperInstaller.autorun.setGrouperSystemPasswordInTomcatUsers` and `grouperInstaller.autorun.grouperSystemPassword`, in `files/install/grouper.installer.properties`).
 
 
 ## Notes for workarounds
 
-- The Apache Tomcat 6.0.35 installed with Grouper 2.2.2 does not work with recent Java 8 versions (https://stackoverflow.com/a/38444118). Hitting a jsp page returns a stacktrace as below. The workaround is to use Tomcat 7, which requires its own workaround below
+- The postgres jdbc jar included with 2.3.0 (postgresql-9.3-1101.jdbc3, in `lib/jdbcSamples`) does not work with recent Postgres versions. If using postgres, mount a current version to /opt/grouper.ui-${VERSION}/dist/grouper/WEB-INF/lib/postgresql.jar.
 
-```
-org.apache.jasper.compiler.JDTCompiler$1 findType
-SEVERE: Compilation error
-org.eclipse.jdt.internal.compiler.classfmt.ClassFormatException
-	at org.eclipse.jdt.internal.compiler.classfmt.ClassFileReader.<init>(ClassFileReader.java:372)
-	at org.apache.jasper.compiler.JDTCompiler$1.findType(JDTCompiler.java:206)
-	at org.apache.jasper.compiler.JDTCompiler$1.findType(JDTCompiler.java:163)
-    ...
-```
+- The installer property `grouperInstaller.autorun.wrongJavaContinue` is set to true, so the installer continues even if it doesn't like the Java version (Corretto 8 here).
 
-- In Tomcat 7, URLs to a bare directory no longer redirect to the slash-appended version by default. This causes the chain of redirects ending up in `/grouperUi` to have a CSRF error, since the CSRF properties only allow unprotected access to `/grouperUi/` and not `/grouperUi`. One solution is to add a CSRF override for `/grouperUi`. Another is to modify index.jsp to redirect to `/grouperUi`. This Docker build uses a third option which is to add back the Tomcat default to redirect bare directories to add the slash. This was selected because it's unknown what other pages besides `grouperUi` would break with the change in default behavior.
-
-- The postgres jdbc jar includes with 2.2.2 does not work with recent Postgres versions. If using postgres, mount a current version to /opt/grouper.ui-${VERSION}/dist/grouper/WEB-INF/lib/postgresql.jar.
-
-- Grouper 2.2.2 was meant to run under Java 1.7, and the default installer even aborts when it detects Java 8. Installer property `grouperInstaller.autorun.wrongJavaContinue` was set to true work around this.
+- The installer also installs TomEE 7.0.0 for the `/grouper-ws-scim` context, but the default image command only starts Tomcat, so SCIM is not served by default.
 
 
 
@@ -99,14 +96,14 @@ gsh -xmlimportold GrouperSystem /opt/quickstart.xml -noprompt
 
 ### where are the files?
 
-UI webapp base is /opt/grouper.ui-2.2.2/dist/grouper
+UI webapp base is /opt/grouper.ui-2.3.0/dist/grouper
 
-WS webapp is /opt/grouper.ws-2.2.2/grouper-ws/build/dist/grouper-ws
+WS webapp is /opt/grouper.ws-2.3.0/grouper-ws/build/dist/grouper-ws
 
-Tomcat config is in /opt/apache-tomcat-7.0.99/conf/server.xml (which defines the /grouper and /grouper-ws contexts)
+Tomcat config is in /opt/apache-tomcat-8.5.12/conf/server.xml (which defines the /grouper and /grouper-ws contexts)
 
-Tomcat logs are in /opt/apache-tomcat-7.0.99/logs
+Tomcat logs are in /opt/apache-tomcat-8.5.12/logs
 
-Grouper logs from gsh will be in /opt/grouper.apiBinary-2.2.2/logs/grouper_error.log
+Grouper logs from gsh will be in /opt/grouper.apiBinary-2.3.0/logs/grouper_error.log
 
 Grouper logs from UI will be in /var/log/grouper/grouper_error.log

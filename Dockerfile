@@ -8,7 +8,6 @@ RUN yum install -y gzip tar procps dos2unix nano less patch && yum clean all
 
 COPY files/install /var/archive
 COPY files/grouper-dl /var/archive/grouper-dl
-COPY files/opt /opt
 COPY files/bin /usr/local/bin
 
 RUN mkdir /var/log/grouper && cd /opt && tar xzf /var/archive/grouper.installer-2.3.0.tar.gz && cp -p /var/archive/grouper.installer.properties /opt/grouper.installer-2.3.0/
