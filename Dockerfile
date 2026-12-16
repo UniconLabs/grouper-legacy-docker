@@ -14,9 +14,7 @@ RUN mkdir /var/log/grouper && cd /opt && tar xzf /var/archive/grouper.installer-
 
 RUN java -cp /opt/grouper.installer-2.3.0:/opt/grouper.installer-2.3.0/grouperInstaller.jar edu.internet2.middleware.grouperInstaller.GrouperInstaller
 
-RUN rm /var/archive/grouper-dl/*.gz /var/archive/grouper-dl/*.tar \
-    && rm -rf /var/archive/grouper-dl/patches/grouper_v2_3_0_*_patch_* \
-    && chmod a+rx /opt/grouper.ui-2.3.0/dist/grouper/WEB-INF/bin/gsh.sh
+RUN chmod a+rx /opt/grouper.ui-2.3.0/dist/grouper/WEB-INF/bin/gsh.sh
 
 
 WORKDIR /opt/grouper.ui-2.3.0/dist/grouper/WEB-INF

@@ -49,7 +49,7 @@ set environment variable GROUPER_INITDB=y, which will also run the gsh initializ
 
 ### Running the quickstart database
 
-The image includes an embedded HSQL database, already initialized with the Grouper data, and sample data added in. To start it before running another command, run the container with environment option `GROUPER_STARTQS=y`. Since the default grouper.hibernate.properties file is already set up to access this database, nothing more needs to configured. For example, the command below will start the quickstart database, then run the UI/WS.
+The image includes an embedded HSQL database, already initialized with the Grouper data, and sample data added in. To start it before running another command, run the container with environment option `GROUPER_STARTQS=y`. Since the default grouper.hibernate.properties file is already set up to access this database, nothing more needs to be configured. For example, the command below will start the quickstart database, then run the UI/WS.
 
 ```
 docker run --rm -p 9001:9001 -p 8080:8080 -e GROUPER_STARTQS=y grouper-legacy:2.3.0
@@ -57,7 +57,7 @@ docker run --rm -p 9001:9001 -p 8080:8080 -e GROUPER_STARTQS=y grouper-legacy:2.
 
 ### Running UI/WS
 
-This is the default image command, so just start up a a new container (with custom property files mounted). This is configured to run both /grouper and /grouper-ws contexts.
+This is the default image command, so just start up a new container (with custom property files mounted). This is configured to run both /grouper and /grouper-ws contexts.
 
 If using the built-in quickstart database, you may want to open port 9001:9001 if you need database access.
 
